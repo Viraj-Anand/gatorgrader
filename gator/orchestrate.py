@@ -112,7 +112,24 @@ def perform_check(parsed_arguments, remaining_arguments):
     if not check_exists or not check_verified:
         raise InvalidCheckError(parsed_arguments, check_name)
     # Perform the check
-    passed = check.act(parsed_arguments, remaining_arguments)
+    try:
+        passed = check.act(parsed_arguments, remaining_arguments)
+    except (InvalidCheckArgumentsError, InvalidSystemArgumentsError):
+        raise
+    except Exception as error:  # noqa: BLE001
+        passed = False
+        report.set_result(
+            f"The check {check_name} ran",
+            False,
+            f"The check raised {type(error).__name__}: {error}",
+        )
+    if report.get_result() is None:
+        passed = False
+        report.set_result(
+            f"The check {check_name} ran",
+            False,
+            "The check did not report a result",
+        )
     # parse a list of the check's output to
     # Override the result's description if needed
     # TODO: this line uses pass-by-reference, and should be refactored at some point for clarity

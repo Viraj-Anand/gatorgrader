@@ -281,3 +281,38 @@ def test_main_cli_produces_no_welcome_message(capsys):
     assert counted_newlines in (2, 3)
     assert "GatorGrader" not in captured.out
     assert captured.err == ""
+
+
+@pytest.mark.parametrize("raises", [True, False])
+def test_perform_check_handles_external_check_that_raises_or_omits_result(
+    monkeypatch, raises
+):
+    """A check that raises or never reports a result fails instead of crashing."""
+    from types import SimpleNamespace
+
+    from gator import report
+
+    def act(_parsed, _remaining):
+        if raises:
+            raise RuntimeError("boom")
+        return None
+
+    monkeypatch.setattr(
+        orchestrate.checkers, "load_check", lambda *_: SimpleNamespace(act=act)
+    )
+    monkeypatch.setattr(
+        orchestrate.checkers, "verify_check_functions", lambda _: True
+    )
+    args = SimpleNamespace(
+        check="ConfirmFileExists", checkerdir=None, nowelcome=True, description=None
+    )
+    report.reset()
+    monkeypatch.setattr(orchestrate.checkers, "get_chosen_check", lambda _: "ConfirmFileExists")
+    monkeypatch.setattr(orchestrate.checkers, "get_checker_dir", lambda _: None)
+    monkeypatch.setattr(orchestrate.checkers, "get_source", lambda _: None)
+    monkeypatch.setattr(orchestrate.checkers, "verify_check_existence", lambda *_: True)
+    monkeypatch.setattr(orchestrate.checkers, "transform_check", lambda n: n)
+    assert orchestrate.perform_check(args, []) is False
+    assert report.get_result() is not None
+    assert report.get_result()["outcome"] is False
+    report.reset()
