@@ -54,7 +54,16 @@ def invoke_commits_check(student_repository, expected_count, exact=False):
 def invoke_file_in_directory_check(filecheck, directory):
     """Check to see if the file is in the directory."""
     # get the project home, which contains the content subject to checking
-    gatorgrader_home = util.get_project_home()
+    try:
+        gatorgrader_home = util.get_project_home()
+    except FileNotFoundError:
+        # the working directory was deleted, so the check cannot succeed
+        report_result(
+            False,
+            "The file " + filecheck + " exists in the " + directory + " directory",
+            "The current working directory no longer exists",
+        )
+        return
     # get the project directory for checking and then check for file
     directory_path = files.create_path(home=directory)
     # the directory is absolute, meaning that it does not need to be

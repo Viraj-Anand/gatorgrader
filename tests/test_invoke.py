@@ -823,3 +823,18 @@ def test_run_command_does_execute_correctly_would_make_output(
     directory = tmpdir.dirname + "/" + tmpdir.basename + "/"
     executed_yes = invoke.invoke_all_command_executes_checks("ls " + directory)
     assert executed_yes is True
+
+
+# pylint: disable=unused-argument
+def test_file_exists_in_directory_check_deleted_cwd(
+    reset_results_dictionary, tmpdir
+):
+    """Check that a deleted working directory gives a failed check."""
+    with patch.object(
+        invoke.util, "get_project_home", side_effect=FileNotFoundError
+    ):
+        invoke.invoke_file_in_directory_check("x", ".")
+    details = report.get_result()
+    assert details is not None
+    assert details[constants.results.Outcome] is False
+    assert "no longer exists" in details[constants.results.Diagnostic]
